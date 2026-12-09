@@ -1,0 +1,4 @@
+project_id = "tulvcrptkoafzmswslom"
+
+[functions.horta-gerenciar-usuario]
+verify_jwt = true
