@@ -3,6 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const DEFAULT_ORIGINS = [
   "https://horta-escolar-pedroh-2026.onrender.com",
+  "https://pedroh0309.github.io",
   "http://localhost:8000",
   "http://127.0.0.1:8000",
   "http://localhost:5500",
@@ -40,7 +41,7 @@ const ALLOWED_ORIGINS = new Set(
 function responseHeaders(origin: string | null): HeadersInit {
   const allowedOrigin = origin && ALLOWED_ORIGINS.has(origin)
     ? origin
-    : "https://horta-escolar-pedroh-2026.onrender.com";
+    : "https://pedroh0309.github.io";
   return {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
