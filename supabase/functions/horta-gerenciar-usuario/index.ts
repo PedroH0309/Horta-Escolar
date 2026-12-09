@@ -220,7 +220,7 @@ Deno.serve(async (request: Request) => {
 
     // The current Auth trigger only creates profiles for emails in the private
     // allowlist. Upsert here so each invited user receives their selected role.
-    const profileResponse = await fetch(
+    const createdProfileResponse = await fetch(
       `${PROJECT_URL}/rest/v1/horta_profiles?on_conflict=user_id`,
       {
         method: "POST",
@@ -228,8 +228,8 @@ Deno.serve(async (request: Request) => {
         body: JSON.stringify({ user_id: created.id, nome: name, papel: role }),
       },
     );
-    const profileResult = await readJson(profileResponse);
-    if (!profileResponse.ok) {
+    const profileResult = await readJson(createdProfileResponse);
+    if (!createdProfileResponse.ok) {
       await deleteAuthUser(created.id);
       return jsonResponse(500, {
         message: "A conta foi criada no Auth, mas não foi possível configurar o perfil. A operação foi revertida.",
