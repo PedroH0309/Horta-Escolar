@@ -1,47 +1,22 @@
 # Horta Escolar 3.0 — configuração de acessos
 
-## Administrador
+## Como entrar
 
-O acesso administrativo é controlado pelo Supabase Auth e pela tabela privada `horta_internal.contas_autorizadas`. O banco cria um perfil `gestor` somente para um e-mail previamente autorizado.
+Todos os usuários entram com o próprio e-mail e senha. O sistema identifica o papel do usuário no perfil protegido do banco e direciona para a área correspondente. Não existe login compartilhado de vendedor nem cadastro público.
 
-1. No Supabase SQL Editor, confirme que o e-mail do responsável está cadastrado com o papel `gestor`.
-2. Abra o site local ou publicado.
-3. Selecione **Administrador** e use **Primeiro acesso? Cadastrar**.
-4. Cadastre exatamente o e-mail autorizado e uma senha forte.
-5. Confirme o e-mail quando o Supabase exigir.
-6. Volte à tela de login e entre com as credenciais.
+O primeiro administrador continua sendo a conta já autorizada e configurada no projeto Supabase. Não remova essa conta antes de confirmar outro administrador.
 
-Nunca armazene e-mails pessoais ou senhas no repositório.
+## Criar administrador ou vendedor
 
-Consulta de contagem de autorizações:
+1. Entre no sistema com uma conta que já tenha papel `gestor`.
+2. Abra **Equipe**.
+3. Em **Criar conta de acesso**, informe nome completo, e-mail, senha inicial e permissão.
+4. Escolha **Vendedor** para liberar vendas e consulta de estoque, ou **Administrador** para conceder acesso completo.
+5. Clique em **Criar usuário** e compartilhe as credenciais por um canal privado.
 
-```sql
-select papel, count(*) as quantidade
-from horta_internal.contas_autorizadas
-group by papel;
-```
+A senha precisa ter de 12 a 128 caracteres. O e-mail deve ser exclusivo no Supabase Auth. Contas existentes aparecem na mesma página com nome, e-mail e permissão.
 
-Para autorizar outro administrador, substitua os valores com dados reais no SQL Editor:
-
-```sql
-insert into horta_internal.contas_autorizadas (email, papel, nome)
-values (lower('EMAIL_DO_RESPONSAVEL'), 'gestor', 'Administrador')
-on conflict (email) do update
-set papel = excluded.papel,
-    nome = excluded.nome;
-```
-
-Não remova o administrador atual antes de confirmar o novo acesso.
-
-## Vendedor
-
-1. Entre como administrador.
-2. Abra **Configurações → Ativar conta do vendedor**.
-3. Defina uma senha forte com pelo menos 12 caracteres.
-4. O sistema cria a conta operacional com login `usuario123`.
-5. Entregue a senha ao vendedor por canal privado.
-
-A função `horta-gerenciar-usuario` exige JWT válido, confirma o papel `gestor` no banco e só então cria o usuário pelo endpoint administrativo do Supabase Auth.
+A criação usa a Edge Function `horta-gerenciar-usuario`. Ela exige JWT válido, verifica o papel `gestor` no banco e só então usa a API administrativa do Supabase Auth. O perfil `horta_profiles` é criado/atualizado pelo serviço administrativo; o cliente público nunca recebe a chave secreta.
 
 ## Matriz de permissões
 
@@ -59,12 +34,6 @@ A função `horta-gerenciar-usuario` exige JWT válido, confirma o papel `gestor
 
 As permissões também são aplicadas por Row Level Security (RLS). Esconder um botão na interface não é uma medida de segurança.
 
-## Produto e estoque iniciais
-
-O catálogo remoto foi verificado com Alface crespa, R$ 4,00 por pé, estoque zero e estoque mínimo de 10 unidades. O administrador deve informar o estoque real antes de liberar vendas.
-
-O preço utilizado e a baixa de estoque são definidos pelo banco. O banco rejeita vendas sem saldo e devolve a quantidade ao estoque quando o gestor cancela uma venda.
-
 ## URLs do Auth
 
 No Supabase Dashboard, em **Authentication → URL Configuration**:
@@ -72,10 +41,10 @@ No Supabase Dashboard, em **Authentication → URL Configuration**:
 - Adicione a URL publicada e `http://localhost:8000/**` às Redirect URLs.
 - Adicione outras portas locais somente quando forem utilizadas.
 
-## Recuperação
+## Recuperação e operação
 
 - Usuários: **Authentication → Users**.
 - Políticas RLS: **Database → Policies**.
 - Edge Function: **Edge Functions → horta-gerenciar-usuario**.
 
-Não promova usuários diretamente por `user_metadata`. O papel confiável está no banco.
+Não promova usuários diretamente por `user_metadata`. O papel confiável está em `horta_profiles`. Nunca compartilhe ou versione segredos administrativos.

@@ -14,7 +14,7 @@ Supabase (sa-east-1)
   ├── Auth — usuários e sessões
   ├── PostgreSQL — dados e triggers
   ├── RLS — autorização por perfil
-  └── Edge Function horta-gerenciar-usuario — criação do usuário vendedor
+  └── Edge Function horta-gerenciar-usuario — listagem e criação de usuários
 ```
 
 ## Tabelas principais
@@ -27,10 +27,8 @@ Supabase (sa-east-1)
 | `horta_lancamentos` | Receitas, despesas e investimentos administrativos. |
 | `horta_plantios` | Planejamento e acompanhamento dos plantios. |
 | `horta_colheitas` | Quantidade colhida e perdas. |
-| `horta_equipe` | Cadastro dos integrantes da equipe. |
+| `horta_equipe` | Cadastro operacional dos integrantes da equipe. |
 | `horta_internal.contas_autorizadas` | Lista privada de contas permitidas no primeiro cadastro. |
-
-O banco também mantém `horta_produtos` e `horta_vendas`, associadas à estrutura anterior. A interface 3.0 usa o catálogo e o registro de vendas acima.
 
 ## Regras garantidas no banco
 
@@ -40,9 +38,13 @@ O banco também mantém `horta_produtos` e `horta_vendas`, associadas à estrutu
 - `horta_internal.cancelar_venda()` restringe cancelamentos ao gestor e devolve a quantidade ao estoque.
 - RLS está habilitado nas tabelas expostas pelo schema `public`.
 
-## Criação de usuários
+## Gerenciamento de usuários
 
-O primeiro cadastro de administrador depende da lista privada de autorizações. A criação da conta operacional de vendedor ocorre pela Edge Function `horta-gerenciar-usuario`, que exige JWT válido e papel `gestor` antes de usar a API administrativa do Auth.
+O login é individual por e-mail para todos os perfis. Não existe cadastro público nem conta compartilhada de vendedor.
+
+A criação de administradores e vendedores ocorre pela Edge Function `horta-gerenciar-usuario`, acionada somente na seção **Equipe**. A função exige JWT válido e confirma no banco que o chamador tem papel `gestor`. Em seguida, cria o usuário pela API administrativa do Supabase Auth e grava o perfil em `public.horta_profiles`. A listagem une os perfis aos usuários do Auth para exibir nome, e-mail e papel.
+
+A função aceita somente as ações `list_users` e `create_user`, valida nome, e-mail, senha e papel, e reverte a conta do Auth caso a gravação do perfil falhe. A chave administrativa permanece nos secrets do Supabase e nunca é enviada ao navegador.
 
 ## Projeto remoto
 
@@ -53,4 +55,4 @@ O primeiro cadastro de administrador depende da lista privada de autorizações.
 
 ## Limite de reprodutibilidade
 
-O ZIP original não incluía os SQLs das três migrações que já existem no histórico remoto. A documentação descreve o estado inspecionado no projeto ativo, mas não substitui um snapshot SQL completo de schema, policies, triggers e functions.
+O ZIP original não incluía os SQLs das três migrações históricas que já constam no projeto remoto. A documentação descreve o estado inspecionado no projeto ativo, mas não substitui um snapshot SQL completo de schema, policies, triggers e functions.
